@@ -1,8 +1,9 @@
 from rest_framework import mixins, viewsets
-
+from rest_framework.permissions import IsAuthenticated
 from accounts.models import User
 
 from .models import Incident
+from .permissions import IsAnalystOrAdminForUpdate
 from .serializers import IncidentCreateSerializer, IncidentReadSerializer, IncidentUpdateSerializer
 
 
