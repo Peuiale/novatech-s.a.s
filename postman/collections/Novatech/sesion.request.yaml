@@ -1,0 +1,7 @@
+$kind: http-request
+url: http://127.0.0.1:8000/api/token/
+method: POST
+body:
+  type: json
+  content: '{"username": "employee01", "password": "Escudo-Emp01-Lab!2026"}'
+order: 1000

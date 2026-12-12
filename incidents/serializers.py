@@ -50,3 +50,20 @@ class IncidentUpdateSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+"""se crea un serializador de lectura para controlar los campos que devuelve la API a los empleados"""
+class IncidentReadSerializer(serializers.ModelSerializer):
+    reporter = serializers.SlugRelatedField(slug_field="username", read_only=True)
+
+    class Meta:
+        model = Incident
+        fields = INCIDENT_FIELDS
+        read_only_fields =[
+                "id",
+                "title",
+                "description",
+                "reporter",
+                "status",
+                "severity",
+                "created_at",
+                "updated_at",
+        ]
