@@ -1,0 +1,12 @@
+name: empleado env
+values:
+  - key: base_url
+    value: ''
+  - key: username
+    value: ''
+  - key: password
+    value: ''
+  - key: token
+    secret: true
+  - key: refresh
+    value: ''

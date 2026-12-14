@@ -6,7 +6,7 @@ Este documento describe las reglas de negocio que debe cumplir la API de gestió
 
 ## 1. Roles
 
-Cada usuario tiene un rol persistente asignado en la base de datos. El rol no se envía ni se modifica a través de la API.
+Cada usuario tiene un rol persistente asignado en la base de datos. El rol no se puede cambiar al crear o gestionar incidentes. Solo un administrador puede asignar o modificar roles mediante `/api/usuarios/`.
 
 | Rol | Descripción |
 |---|---|
@@ -14,7 +14,7 @@ Cada usuario tiene un rol persistente asignado en la base de datos. El rol no se
 | `ANALYST` | Integrante del equipo de seguridad que atiende incidentes. |
 | `ADMIN` | Administrador funcional del proceso de incidentes. Tiene el mismo acceso funcional que `ANALYST`. |
 
-No existen registro público, gestión de usuarios ni cambio de rol por HTTP.
+No existe registro público. La gestión de usuarios es exclusiva del rol `ADMIN`.
 
 ## 2. Política de acceso del negocio
 
@@ -62,10 +62,13 @@ Entrada:
 | `200` | Credenciales válidas. Devuelve `access` y `refresh`. |
 | `400` | Faltan campos o el formato es inválido. |
 | `401` | Credenciales incorrectas o cuenta inactiva. |
+| `429` | Se alcanzaron 5 intentos fallidos desde esa IP en un minuto. Incluye la cabecera `Retry-After` con los segundos restantes. |
 
 ```json
 {"refresh": "<REFRESH>", "access": "<ACCESS>"}
 ```
+
+El límite aplica a errores de credenciales (`401`): los primeros cinco intentos fallidos dentro de la ventana reciben `401`; el siguiente intento desde la misma IP recibe `429`. Un inicio de sesión exitoso reinicia el contador de esa IP.
 
 ### POST /api/token/refresh/
 
@@ -120,9 +123,45 @@ Respuestas comunes:
 | `404` | El incidente no existe o no está disponible para el usuario. |
 | `405` | Método no disponible. `PUT` y `DELETE` no están habilitados. |
 
-`OPTIONS` y `HEAD` funcionan según el comportamiento estándar de Django REST Framework. No existen rutas de eliminación, búsqueda, exportación ni administración de usuarios.
+`OPTIONS` y `HEAD` funcionan según el comportamiento estándar de Django REST Framework. No existen rutas de eliminación, búsqueda o exportación de incidentes.
 
-## 6. Ejemplos de uso permitido
+## 6. API de usuarios (solo ADMIN)
+
+Las rutas de usuarios requieren un token válido y el rol `ADMIN`. `EMPLOYEE` y `ANALYST` reciben `403`; una solicitud sin token recibe `401`. La API permite listar, consultar, crear y modificar usuarios; no permite eliminarlos ni administrar permisos de Django (`is_staff`, `is_superuser`, grupos o permisos).
+
+| Método y ruta | Entrada | Respuesta normal |
+|---|---|---|
+| `GET /api/usuarios/` | — | `200`, lista de usuarios ordenada por `id` |
+| `POST /api/usuarios/` | `username`, `password`; opcionalmente `email`, `first_name`, `last_name`, `role`, `is_active` | `201`, usuario creado |
+| `GET /api/usuarios/{id}/` | — | `200`, usuario |
+| `PUT /api/usuarios/{id}/` | Campos de usuario | `200`, usuario actualizado |
+| `PATCH /api/usuarios/{id}/` | Uno o más campos de usuario | `200`, usuario actualizado |
+
+El campo `password` solo se acepta al crear o cambiar la contraseña, se almacena con hash y nunca se devuelve. Si se omite `role` al crear, el usuario queda como `EMPLOYEE`. Los cambios de contraseña validan las políticas configuradas en Django.
+
+Las respuestas contienen `id`, `username`, `email`, `first_name`, `last_name`, `role` e `is_active`.
+
+Ejemplo de creación:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/usuarios/ \
+  -H "Authorization: Bearer <ACCESS_ADMIN>" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "analyst02", "password": "Un-Password-Seguro!2026", "role": "ANALYST"}'
+```
+
+Ejemplo de modificación:
+
+```bash
+curl -s -X PATCH http://127.0.0.1:8000/api/usuarios/{id}/ \
+  -H "Authorization: Bearer <ACCESS_ADMIN>" \
+  -H "Content-Type: application/json" \
+  -d '{"role": "ANALYST", "is_active": true}'
+```
+
+`DELETE /api/usuarios/{id}/` responde `405`.
+
+## 7. Ejemplos de uso permitido
 
 Los ejemplos usan `curl` en una terminal tipo bash. Sustituye `<ACCESS>` por el token obtenido y `{id}` por un identificador existente.
 
@@ -147,11 +186,12 @@ Respuesta `201` para `analyst01`:
   "reporter": "analyst01",
   "status": "OPEN",
   "severity": "LOW",
-  "internal_notes": "",
   "created_at": "2026-11-28T09:10:02.517843-05:00",
   "updated_at": "2026-11-28T09:10:02.517871-05:00"
 }
 ```
+
+`internal_notes` se inicializa vacío al crear el incidente, pero no se incluye en la respuesta de creación. Solo `ANALYST` y `ADMIN` reciben este campo al consultar o actualizar un incidente.
 
 ### Listar incidentes
 
@@ -197,7 +237,7 @@ Respuesta `400`:
 {"title": ["This field may not be blank."], "description": ["This field is required."]}
 ```
 
-## 7. Registro de eventos
+## 8. Registro de eventos
 
 Cada solicitud a `/api/` genera una línea JSON en la salida estándar con estos campos:
 

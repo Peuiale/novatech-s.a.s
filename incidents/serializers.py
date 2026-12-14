@@ -1,5 +1,4 @@
 from rest_framework import serializers
-
 from .models import Incident
 
 TEXT_MAX_LENGTH = 3000
@@ -15,6 +14,9 @@ INCIDENT_FIELDS = [
     "created_at",
     "updated_at",
 ]
+INCIDENT_PUBLIC_FIELDS = [
+    field for field in INCIDENT_FIELDS if field != "internal_notes"
+]
 
 
 class IncidentCreateSerializer(serializers.ModelSerializer):
@@ -23,7 +25,7 @@ class IncidentCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Incident
-        fields = INCIDENT_FIELDS
+        fields = INCIDENT_PUBLIC_FIELDS
         read_only_fields = [
             "id",
             "status",
@@ -56,7 +58,7 @@ class IncidentReadSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Incident
-        fields = INCIDENT_FIELDS
+        fields = INCIDENT_PUBLIC_FIELDS
         read_only_fields =[
                 "id",
                 "title",
@@ -67,3 +69,12 @@ class IncidentReadSerializer(serializers.ModelSerializer):
                 "created_at",
                 "updated_at",
         ]
+
+
+class IncidentManagementReadSerializer(serializers.ModelSerializer):
+    reporter = serializers.SlugRelatedField(slug_field="username", read_only=True)
+
+    class Meta:
+        model = Incident
+        fields = INCIDENT_FIELDS
+        read_only_fields = INCIDENT_FIELDS

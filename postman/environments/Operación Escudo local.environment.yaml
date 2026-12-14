@@ -1,0 +1,20 @@
+name: Operación Escudo local
+values:
+  - key: base_url
+    value: 'http://127.0.0.1:8000'
+  - key: username
+    value: ''
+  - key: password
+    value: ''
+  - key: token
+    secret: true
+  - key: incident_id
+    value: ''
+  - key: user_id
+    value: ''
+  - key: new_username
+    value: ''
+  - key: new_password
+    value: ''
+  - key: refresh
+    value: ''

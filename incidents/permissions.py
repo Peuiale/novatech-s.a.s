@@ -19,3 +19,16 @@ class IsAnalystOrAdminForUpdate(BasePermission):
         if view.action in ["update", "partial_update"]:
             return is_management_user(request.user)
         return True
+
+class IsAdminRole(BasePermission):
+    """Gestión de usuarios: exclusiva del rol ``ADMIN``."""
+
+    message = "Solo el administrador puede gestionar usuarios."
+
+    def has_permission(self, request, _view):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and getattr(user, "role", None) == User.Role.ADMIN
+        )
