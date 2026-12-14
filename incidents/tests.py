@@ -3,10 +3,12 @@ from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.core.cache import cache
 from django.db.models import ProtectedError
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
+from incidents.models import Incident
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from .management.commands.seed_lab import SEED_INCIDENTS, SEED_USERS
@@ -65,6 +67,7 @@ class IncidentModelTests(TestCase):
 
 class IncidentApiTestCase(APITestCase):
     def setUp(self):
+        cache.clear()
         self.employee = User.objects.create_user(
             username="sample21", password=PASSWORD, role=User.Role.EMPLOYEE
         )
@@ -170,6 +173,7 @@ class IncidentCreateTests(IncidentApiTestCase):
         self.assertEqual(response.data["reporter"], self.employee.username)
         self.assertEqual(response.data["status"], Incident.Status.OPEN)
         self.assertEqual(response.data["severity"], Incident.Severity.LOW)
+        self.assertNotIn("internal_notes", response.data)
         created = Incident.objects.get(id=response.data["id"])
         self.assertEqual(created.reporter, self.employee)
         self.assertEqual(created.internal_notes, "")
@@ -244,6 +248,7 @@ class IncidentReadTests(IncidentApiTestCase):
         self.assertEqual(response.data["id"], self.incident.id)
         self.assertEqual(response.data["title"], self.incident.title)
         self.assertEqual(response.data["reporter"], self.employee.username)
+        self.assertNotIn("internal_notes", response.data)
         self.assertNotIn("password", response.content.decode())
 
     def test_reporter_lists_own_incident(self):
@@ -252,6 +257,7 @@ class IncidentReadTests(IncidentApiTestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIsInstance(response.data, list)
         self.assertIn(self.incident.id, [item["id"] for item in response.data])
+        self.assertTrue(all("internal_notes" not in item for item in response.data))
 
     def test_analyst_list_is_ordered_by_id(self):
         Incident.objects.create(title="C", description="c", reporter=self.analyst)
@@ -262,6 +268,14 @@ class IncidentReadTests(IncidentApiTestCase):
         ids = [item["id"] for item in response.data]
         self.assertEqual(ids, sorted(ids))
         self.assertEqual(len(ids), 3)
+
+    def test_analyst_can_read_internal_notes(self):
+        self.incident.internal_notes = "Internal follow-up."
+        self.incident.save()
+        self.login(self.analyst)
+        response = self.client.get(detail_url(self.incident.id))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["internal_notes"], "Internal follow-up.")
 
     def test_timestamps_are_iso_8601(self):
         self.login(self.employee)

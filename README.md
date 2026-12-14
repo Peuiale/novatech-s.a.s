@@ -65,10 +65,15 @@ Se han realizado modificaciones directamente sobre el código fuente de la API p
 
 ### 3. API5 – Broken Function Level Authorization (BFLA)
 
-- Creación de `incidents/permissions.py`.
-- Implementación del permiso personalizado `IsAnalystOrAdminForUpdate`.
-- Validación del rol del usuario antes de permitir operaciones de actualización.
-- Restricción de modificaciones a los perfiles autorizados.
+- Implementación en `incidents/permissions.py` del permiso `IsAnalystOrAdminForUpdate`, que limita las actualizaciones de incidentes a `ANALYST` y `ADMIN`.
+- Incorporación de `IsAdminRole` para restringir la gestión de usuarios al rol `ADMIN`.
+- Creación de `/api/usuarios/` para listar, crear, consultar y modificar usuarios. Las contraseñas se validan y almacenan con hash; los privilegios de Django no se exponen.
+
+### Protección del inicio de sesión
+
+- El endpoint `POST /api/token/` permite cinco intentos fallidos por minuto y por IP; el siguiente responde `429 Too Many Requests` con la cabecera `Retry-After`.
+- Un inicio de sesión exitoso reinicia el contador de intentos fallidos de esa IP.
+- La colección de Postman incluye un script pre-solicitud que obtiene el JWT usando las variables de entorno `username` y `password`.
 
 ### 4. API8 – Security Misconfiguration
 
@@ -110,12 +115,14 @@ La automatización con GitHub Actions y los análisis con Bandit y pip-audit for
 
 Como parte del fortalecimiento de la API se contemplan las siguientes actividades:
 
-- Implementar un límite de intentos fallidos en el inicio de sesión.
-- Completar la configuración de permisos específicos para determinados endpoints.
 - Revisar los permisos correspondientes a otros perfiles, como el gerente.
 - Completar la automatización de pruebas mediante GitHub Actions.
 - Ejecutar y documentar los análisis de seguridad con Bandit y pip-audit.
 - Comparar los resultados de riesgo inicial y residual.
+
+Las rutas de autenticación y usuarios, los roles permitidos y las respuestas `429` se documentan en [docs/api.md](./docs/api.md).
+
+Para probar la API, importa la colección `postman/collections/Novatech/Operacion Escudo.postman_collection.json` y el entorno `postman/environments/Operacion Escudo.postman_environment.json` en Postman. Configura `username` y `password` con una cuenta de laboratorio; la colección obtiene el JWT antes de cada solicitud. Las llamadas a `/api/usuarios/` requieren una cuenta `ADMIN`.
 
 ## Instalación y configuración
 

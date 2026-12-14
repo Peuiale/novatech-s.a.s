@@ -1,0 +1,165 @@
+{
+  "info": {
+    "_postman_id": "857a9053-39c5-4802-9921-782871903ccd",
+    "name": "Operación Escudo",
+    "description": "Solicitudes locales para incidentes y administración de usuarios. Configura username y password en el entorno de Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const baseUrl = pm.environment.get('base_url');",
+          "const username = pm.environment.get('username');",
+          "const password = pm.environment.get('password');",
+          "if (!baseUrl || !username || !password) {",
+          "  throw new Error('Configura base_url, username y password en el entorno activo.');",
+          "}",
+          "pm.environment.unset('token');",
+          "pm.sendRequest({",
+          "  url: `${baseUrl}/api/token/`,",
+          "  method: 'POST',",
+          "  header: { 'Content-Type': 'application/json' },",
+          "  body: { mode: 'raw', raw: JSON.stringify({ username, password }) }",
+          "}, (error, response) => {",
+          "  if (error) {",
+          "    throw new Error(`No se pudo obtener el JWT: ${error.message}`);",
+          "  }",
+          "  if (response.code !== 200) {",
+          "    throw new Error(`El inicio de sesión falló con HTTP ${response.code}.`);",
+          "  }",
+          "  const tokens = response.json();",
+          "  if (!tokens.access) {",
+          "    throw new Error('La respuesta de inicio de sesión no contiene access.');",
+          "  }",
+          "  pm.environment.set('token', tokens.access);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Incidentes",
+      "item": [
+        {
+          "name": "Listar incidentes",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/incidentes/"
+          }
+        },
+        {
+          "name": "Crear incidente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Incidente de prueba\",\n  \"description\": \"Descripción del incidente reportado.\"\n}"
+            },
+            "url": "{{base_url}}/api/incidentes/"
+          }
+        },
+        {
+          "name": "Actualizar incidente",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\",\n  \"severity\": \"HIGH\",\n  \"internal_notes\": \"Seguimiento de prueba.\"\n}"
+            },
+            "url": "{{base_url}}/api/incidentes/{{incident_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Usuarios (ADMIN)",
+      "item": [
+        {
+          "name": "Listar usuarios",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/usuarios/"
+          }
+        },
+        {
+          "name": "Crear usuario",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{new_username}}\",\n  \"password\": \"{{new_password}}\",\n  \"role\": \"EMPLOYEE\"\n}"
+            },
+            "url": "{{base_url}}/api/usuarios/"
+          }
+        },
+        {
+          "name": "Modificar usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"ANALYST\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{base_url}}/api/usuarios/{{user_id}}/"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "incident_id",
+      "value": ""
+    },
+    {
+      "key": "user_id",
+      "value": ""
+    },
+    {
+      "key": "new_username",
+      "value": ""
+    },
+    {
+      "key": "new_password",
+      "value": ""
+    }
+  ]
+}

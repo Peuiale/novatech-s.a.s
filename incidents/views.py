@@ -4,7 +4,12 @@ from accounts.models import User
 
 from .models import Incident
 from .permissions import IsAnalystOrAdminForUpdate
-from .serializers import IncidentCreateSerializer, IncidentReadSerializer, IncidentUpdateSerializer
+from .serializers import (
+    IncidentCreateSerializer,
+    IncidentManagementReadSerializer,
+    IncidentReadSerializer,
+    IncidentUpdateSerializer,
+)
 
 
 class IncidentViewSet(
@@ -25,15 +30,17 @@ class IncidentViewSet(
             return queryset.filter(reporter=user)
         return queryset
     
-    """se ajustó el serializador de lectura para controlar los campos que devuelve la API"""
+    """se vuelve a ajustar el serializador ya que al realizar pruebas se siguen observando la notas internas en la respuesta de la API para los empleados"""
     def get_serializer_class(self):
         if self.action == "create":
             return IncidentCreateSerializer
         if self.action == "partial_update":
             return IncidentUpdateSerializer
+
         if self.request.user.role == User.Role.EMPLOYEE:
             return IncidentReadSerializer
-        return IncidentCreateSerializer
+
+        return IncidentManagementReadSerializer
 
     def perform_create(self, serializer):
         serializer.save(

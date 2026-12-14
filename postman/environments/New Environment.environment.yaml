@@ -1,8 +1,0 @@
-name: New Environment
-values:
-  - key: refresh
-    value: ''
-  - key: token
-    secret: true
-  - key: base_url
-    value: ''

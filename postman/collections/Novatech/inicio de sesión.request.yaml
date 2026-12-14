@@ -1,6 +1,7 @@
 $kind: http-request
-url: "{{base_url}}/api/refresh/"
-method: GET
+description: ""
+url: "{{base_url}}/api/incidentes/3/"
+method: PATCH
 body:
   type: json
   content: "{\r
@@ -18,4 +19,4 @@ auth:
   type: bearer
   credentials:
     token: "{{token}}"
-order: 2000
+order: 3000
